@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>fwDiT</title>
+<meta name="description" content="fwDiT: Boosting Diffusion Transformers with Cross-Step Feature Forwarding.">
+<meta property="og:title" content="fwDiT: Boosting Diffusion Transformers with Cross-Step Feature Forwarding">
+<meta property="og:description" content="Forwarding late-layer features between sampling steps: after two epochs of fine-tuning, unguided DiTs beat their guided versions.">
+<meta property="og:image" content="static/img/teaser/ours_0.png">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: one 880px column shared by text and figures; paper-white page, the figures' orange as the single accent,
+   serif display face echoing the paper's figures. */
+:root {
+  --bg: #ffffff;
+  --ink: #1b1c1e;
+  --muted: #5d6066;
+  --faint: #8b8e94;
+  --line: #e6e3de;
+  --soft: #f7f5f1;
+  --accent: #d9782d;
+  --accent-ink: #b45d1c;
+  --pre: #c9c5bd;
+  --pre-cfg: #8c8880;
+  --ours: #d9782d;
+  --ours-g: #9c4d14;
+  --serif: "Source Serif 4", "STIX Two Text", Georgia, serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --col: 880px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 17px/1.65 var(--sans);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+a { color: var(--accent-ink); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+img { max-width: 100%; height: auto; display: block; }
+
+.col { max-width: var(--col); margin: 0 auto; }
+section { padding-block: 44px; }
+section + section { border-top: 1px solid var(--line); }
+h2 { font: 600 28px/1.25 var(--serif); margin: 0 0 14px; letter-spacing: -0.005em; text-wrap: balance; }
+h3 { font: 600 19px/1.3 var(--serif); margin: 30px 0 8px; }
+h2 + h3 { margin-top: 6px; }
+p { margin: 0 0 14px; }
+
+/* ---------- header ---------- */
+header { padding-block: 60px 26px; text-align: center; }
+.title { font: 700 clamp(40px, 7vw, 64px)/1.02 var(--serif); letter-spacing: -0.02em; margin: 0; }
+.title .fw { color: var(--accent); }
+.subtitle { font: 400 clamp(20px, 2.6vw, 27px)/1.3 var(--serif); margin: 12px auto 0; max-width: 760px; text-wrap: balance; }
+.authors { margin: 26px 0 4px; font-size: 18px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 26px; }
+.authors sup, .affil sup { font-size: 0.62em; color: var(--muted); margin-left: 1px; }
+.affil { color: var(--muted); font-size: 15.5px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 22px; }
+.buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px;
+  background: var(--ink); color: #fff; font: 500 15px/1 var(--sans); border: 1px solid var(--ink);
+}
+.btn:hover { text-decoration: none; background: #000; }
+.btn svg { width: 17px; height: 17px; fill: currentColor; }
+.btn.soon { background: transparent; color: var(--faint); border-color: var(--line); cursor: default; }
+
+/* ---------- teaser ---------- */
+.hero { padding-top: 10px; border-top: 0 !important; }
+.teaser { display: grid; grid-template-columns: 1fr auto; gap: 22px; align-items: start; }
+.teaser .scale { height: 330px; width: auto; max-width: none; }
+.teaser > * { min-width: 0; }
+.row-head { display: flex; justify-content: space-between; align-items: baseline; font: 400 15px/1.3 var(--serif);
+  color: var(--muted); margin: 0 0 6px; gap: 8px; }
+.row-head b { font-weight: 600; color: var(--ink); }
+.row-head.o, .row-head.o b { color: var(--accent-ink); }
+.row-head .fid { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.grid4 img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
+.grid4 + .row-head { margin-top: 14px; }
+.cap { color: var(--muted); font-size: 14.5px; line-height: 1.5; margin: 16px 0 0; text-align: center; }
+@media (max-width: 760px) { .teaser { grid-template-columns: 1fr; } .teaser .scale { height: auto !important; width: 100%; max-width: 420px; margin: 0 auto !important; } }
+.tldr { margin: 24px 0 0; padding: 16px 20px; background: var(--soft); border-radius: 10px; font: 400 19px/1.5 var(--serif); }
+.fwd { color: var(--accent-ink); font-weight: 600; }
+.tldr em { font-style: italic; }
+.tldr b { font-family: var(--sans); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-ink);
+  display: block; margin-bottom: 4px; }
+
+/* ---------- abstract ---------- */
+.abs { position: relative; max-height: 11.5em; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent); mask-image: linear-gradient(to bottom, #000 45%, transparent); }
+.abs.open { max-height: none; -webkit-mask-image: none; mask-image: none; }
+.more { font: 500 14.5px/1 var(--sans); color: var(--accent-ink); background: none; border: 0; padding: 4px 0; cursor: pointer; }
+.more::after { content: " ↓"; }
+.more[aria-expanded="true"]::after { content: " ↑"; }
+
+figure.fig { margin: 18px 0 0; }
+figcaption { color: var(--muted); font-size: 14.5px; line-height: 1.5; margin: 10px 0 0; }
+ul.points { padding-left: 1.1em; margin: 0 0 14px; }
+ul.points li { margin-bottom: 6px; }
+ul.points li::marker { color: var(--accent); }
+
+/* ---------- motivation animation ---------- */
+.anim { position: relative; }
+.anim svg { width: 100%; height: auto; display: block; }
+.replay { display: block; margin: 10px 0 0 auto; font: 500 13px/1 var(--sans); color: var(--muted); background: #fff;
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.replay:hover { color: var(--ink); }
+
+/* ---------- results ---------- */
+.chart { width: 100%; height: auto; display: block; }
+.chart text { font-family: var(--sans); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; font-size: 14px; color: var(--muted); margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 13px; height: 13px; border-radius: 3px; display: inline-block; }
+.sub { color: var(--muted); font-size: 15px; margin: 0 0 8px; }
+.note { font-size: 13.5px; color: var(--faint); text-align: center; margin: 6px 0 0; }
+.enh-wrap { display: grid; grid-template-columns: 1fr 220px; gap: 32px; align-items: center; }
+.enh-wrap p { line-height: 1.75; }
+.enh-wrap p + p { margin-top: 18px; }   /* AS inset and F-CFG figure: same column */
+.enh-wrap > * { min-width: 0; }
+.enh { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.enh img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+.enh .h { font-size: 13px; color: var(--muted); text-align: center; line-height: 1.3; }
+.enh .h.o { color: var(--accent-ink); font-weight: 500; }
+@media (max-width: 640px) { .enh-wrap { grid-template-columns: 1fr; } .enh { max-width: 300px; margin: 0 auto; } }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; align-items: stretch; margin-top: 36px; }
+.split > div { display: flex; flex-direction: column; }   /* headings on top, charts on a common baseline */
+.split .sub { flex: 1; }
+.scale-row { align-items: center; }
+.scale-row .sub { flex: none; }
+.split > * { min-width: 0; }
+@media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
+
+/* ---------- qualitative ---------- */
+.tabs { display: flex; gap: 6px; justify-content: center; margin: 4px 0 16px; flex-wrap: wrap; }
+.tab { font: 500 14.5px/1 var(--sans); padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line);
+  background: #fff; color: var(--muted); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.qwrap { display: grid; grid-template-columns: 30px 1fr; gap: 8px; align-items: stretch; }
+.qstage { position: relative; min-width: 0; }
+.qlabels { display: grid; grid-template-rows: 1fr 1fr; gap: 6px; }
+.qlabels span { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-size: 16px; color: var(--muted); }
+.qlabels span.o { color: var(--accent-ink); font-weight: 600; }
+.qscroll { display: grid; grid-auto-flow: column; grid-auto-columns: 176px; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory;
+  scroll-behavior: smooth; min-width: 0; scrollbar-width: none;   /* no scrollbar: arrows (and swipe) only */
+  -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
+.qscroll::-webkit-scrollbar { display: none; }
+.qscroll.end { -webkit-mask-image: none; mask-image: none; }
+.qcol { display: grid; grid-template-rows: 1fr 1fr; gap: 6px; scroll-snap-align: start; }
+.qcol img { width: 176px; height: 176px; border-radius: 4px; display: block; }
+.qnav { display: flex; justify-content: flex-end; margin-top: 4px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.qarrow { position: absolute; top: calc(50% - 25px); width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--line);
+  background: rgba(255,255,255,.94); color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0,0,0,.14); display: flex; align-items: center; justify-content: center; padding-bottom: 3px; }
+.qarrow.l { left: 8px; } .qarrow.r { right: 8px; }
+.qarrow:disabled { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { .qarrow { transition: opacity .2s; } }
+@media (max-width: 640px) { .qscroll { grid-auto-columns: 140px; } .qcol img { width: 140px; height: 140px; } }
+/* ---------- bibtex ---------- */
+.bib { position: relative; }
+pre { background: var(--soft); border-radius: 10px; padding: 18px 20px; overflow-x: auto; margin: 0;
+  font: 400 13.5px/1.6 var(--mono); color: var(--ink); }
+.copy { position: absolute; top: 10px; right: 10px; font: 500 12.5px/1 var(--sans); padding: 7px 11px; border-radius: 7px;
+  border: 1px solid var(--line); background: #fff; color: var(--muted); cursor: pointer; }
+footer .credit { display: inline-block; margin-top: 6px; }
+footer { padding-block: 30px 46px; text-align: center; color: var(--faint); font-size: 13.5px; border-top: 1px solid var(--line); }
+@media (prefers-reduced-motion: no-preference) { .tab, .btn { transition: background .15s, color .15s; } }
+</style>
+</head>
+<body>
+
+<header class="col">
+  <h1 class="title"><span class="fw">fw</span>DiT</h1>
+  <p class="subtitle">Boosting Diffusion Transformers with Cross-Step Feature Forwarding</p>
+  <div class="authors">
+    <span>Daniel Gilo<sup>1</sup></span>
+    <span>Noam Rotstein<sup>1,2</sup></span>
+    <span>Or Litany<sup>1,2</sup></span>
+  </div>
+  <div class="affil"><span><sup>1</sup>Technion</span><span><sup>2</sup>NVIDIA</span></div>
+  <nav class="buttons" aria-label="Links">
+    <a class="btn soon" aria-disabled="true" title="Coming soon">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 3.5V8h4.5zM8 12h8v1.6H8zm0 3.5h8v1.6H8z"/></svg>Paper</a>
+    <a class="btn soon" aria-disabled="true" title="Coming soon">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v2H4zm2 4h12l-1.2 12H7.2zm3 2.2.6 7.6h1.5l-.4-7.6zm4.3 0-.4 7.6h1.5l.6-7.6z"/></svg>arXiv</a>
+    <a class="btn soon" aria-disabled="true" title="Coming soon">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5a10.5 10.5 0 0 0-3.3 20.5c.5.1.7-.2.7-.5v-1.8c-2.9.6-3.5-1.4-3.5-1.4-.5-1.2-1.2-1.5-1.2-1.5-1-.7.1-.7.1-.7 1 .1 1.6 1.1 1.6 1.1.9 1.6 2.5 1.1 3.1.9.1-.7.4-1.1.7-1.4-2.3-.3-4.8-1.2-4.8-5.2 0-1.1.4-2.1 1.1-2.8-.1-.3-.5-1.4.1-2.8 0 0 .9-.3 2.9 1.1a10 10 0 0 1 5.2 0c2-1.4 2.9-1.1 2.9-1.1.6 1.4.2 2.5.1 2.8.7.7 1.1 1.7 1.1 2.8 0 4-2.4 4.9-4.8 5.2.4.3.7 1 .7 2v2.9c0 .3.2.6.7.5A10.5 10.5 0 0 0 12 1.5z"/></svg>Code</a>
+    <a class="btn" href="#bibtex">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v2H7zm-2 4h14v12H5zm3 3v1.6h8V11zm0 3.4V16h5v-1.6z"/></svg>BibTeX</a>
+  </nav>
+</header>
+
+<section class="hero col" aria-label="Teaser">
+  <div class="teaser">
+    <div>
+      <p class="row-head"><span><b>SiT-XL/2</b> · pre-trained, 1400 epochs</span><span class="fid">FID 8.67</span></p>
+      <div class="grid4" id="teaserPre"></div>
+      <p class="row-head o"><span><b>fwDiT</b> · +2 epochs</span><span class="fid">FID 1.74</span></p>
+      <div class="grid4" id="teaserOurs"></div>
+    </div>
+    <img class="scale" src="static/img/scale.svg" alt="Unguided FID versus number of parameters: every fwDiT model (SiT-B/2, SiT-L/2, SiT-XL/2, DiT-XL/2, REPA) lies far below its pre-trained version; fwDiT SiT-B/2 beats pre-trained SiT-L/2, and fwDiT SiT-L/2 beats pre-trained SiT-XL/2." width="1534" height="1220">
+  </div>
+  <p class="cap">Left: same initial noise, no guidance. Right: unguided FID vs. model size, before and after a short fine-tuning.</p>
+  <p class="tldr"><b>TL;DR</b>Diffusion transformers discard their rich internal features after each sampling step.
+    We <strong class="fwd">forward</strong> them to the next step instead: after just two epochs of fine-tuning, our models beat
+    the guided pre-trained models, <em>without any guidance</em>.</p>
+</section>
+
+<section class="col" id="abstract">
+  <h2>Abstract</h2>
+  <div class="abs" id="abs">
+  <p>Diffusion transformers (DiTs) dominate visual generation, yet they still rely on guidance to produce high-quality samples,
+  which comes with its own drawbacks. We identify an overlooked bottleneck in the sampling process: each step computes rich
+  internal features, yet consecutive steps communicate only through the much lower-dimensional sample space.
+  We propose fwDiT, which forwards late-layer features from one sampling step to the next: a trainable projector maps them to
+  forwarded features that are added to the model's input, and a LoRA adapter on the frozen pre-trained model learns to use them.</p>
+    <p>Remarkably, about two epochs of fine-tuning suffice to reduce the unguided ImageNet 256×256 FID of SiT-XL/2 from 8.67 to
+    1.74 and that of REPA from 6.00 to 1.36, outperforming the pre-trained models with classifier-free guidance (CFG) at a
+    matched sampling budget. Even shorter fine-tuning is effective: a single epoch allows SiT-L/2 to outperform the larger and
+    longer-trained SiT-XL/2, and about half an hour on a single GPU more than halves the unguided FID of SiT-XL/2.
+    Interestingly, we find that the forwarded features alone, without the adapter trained to process them, dramatically improve
+    the pre-trained model.</p>
+    <p>We further propose two inference-time knobs specific to our framework: adapter scaling, which controls the adapter's
+    influence, and feature-space CFG (F-CFG), which amplifies the condition-specific component of the forwarded features.
+    We study their behavior and use them to further improve results, e.g., to 1.30 FID on REPA. Beyond its strong performance
+    and cheap adaptation, fwDiT opens the door to studying information pathways in feature space to further improve DiTs.</p>
+  </div>
+  <button class="more" id="absBtn" type="button" aria-expanded="false" aria-controls="abs">Read more</button>
+</section>
+
+<section class="col" id="motivation">
+  <h2>Motivation</h2>
+  <p>In standard sampling, consecutive steps communicate only through the low-dimensional sample. Each step builds
+  semantically rich late-layer features, then discards them, and the next step recomputes nearly the same features from
+  scratch. fwDiT <strong class="fwd">forwards</strong> them instead: they are added to the next step's input tokens,
+  enriching the semantic information in its early layers.</p>
+  <figure class="fig">
+    <div class="anim" id="anim">
+      <img src="static/img/motivation.svg" alt="Schematic. Top, standard sampling: each DiT evaluation turns noisy input tokens into semantic last-block features, which are thrown away; the next evaluation recomputes nearly the same features. Bottom, fwDiT: the last-block features are forwarded and added to the next evaluation's input tokens." width="1666" height="526">
+      <button class="replay" id="replay" type="button">Replay</button>
+    </div>
+  </figure>
+</section>
+
+<section class="col" id="method">
+  <h2>Method</h2>
+
+  <h3>Cross-step feature forwarding</h3>
+  <p>A trainable projector ψ maps the hidden state of a late block to forwarded features <b>f</b>, which are added to the
+  input tokens of the next network evaluation. A LoRA adapter φ on the frozen pre-trained model learns to use them.</p>
+  <ul class="points">
+    <li><b>Training:</b> two passes on the same noisy input. The first computes <b>f</b>, the second receives it and is trained
+    with the model's own denoising loss.</li>
+    <li><b>Inference:</b> one pass per step predicts the velocity and produces the features for the next step.</li>
+  </ul>
+  <figure class="fig">
+    <img src="static/img/method.svg" alt="Method diagram. (a) Training: a first pass produces late-layer tokens, the projector psi maps them to features f, which are added to the input tokens of a second pass trained with the denoising loss. (b) Inference at step i: features from step i-1 are added to the input tokens; the same pass predicts the velocity and, through psi, the features for step i+1." width="3750" height="1163" loading="lazy">
+  </figure>
+
+  <h3>Enhancing features and adapter scaling</h3>
+  <div class="enh-wrap">
+    <div>
+      <p>The forwarded features carry rich semantic information that the noisy input lacks. Given to the <em>pre-trained</em>
+      model as they are, without the adapter, they dramatically improve image quality: they act as <strong class="fwd">enhancing features</strong>.</p>
+      <p>An adapter scale <i>s</i> controls the adapter's influence during inference, from <i>s</i> = 0 (pre-trained weights with the forwarded
+      features) to <i>s</i> = 1 (fine-tuned). Lowering <i>s</i> straightens the sampling trajectories and often sharpens the
+      samples, at no extra computational cost.</p>
+    </div>
+    <figure class="enh">
+      <span class="h">Pre-trained</span><span class="h o">+ forwarded <b>f</b></span>
+      <img src="static/img/enh/balloon_pre.png" alt="Pre-trained SiT-XL/2 sample of a balloon, distorted" width="256" height="256" loading="lazy">
+      <img src="static/img/enh/balloon_f.png" alt="Same noise, pre-trained model with forwarded features: a clean hot-air balloon" width="256" height="256" loading="lazy">
+      <img src="static/img/enh/corgi_pre.png" alt="Pre-trained SiT-XL/2 sample of a corgi, distorted" width="256" height="256" loading="lazy">
+      <img src="static/img/enh/corgi_f.png" alt="Same noise, pre-trained model with forwarded features: a clean corgi" width="256" height="256" loading="lazy">
+    </figure>
+  </div>
+
+  <h3>Feature-space CFG</h3>
+  <p>While CFG guides predicted velocities, feature forwarding enables a different type of guidance&mdash;in feature
+    space&mdash;which we call F-CFG. An unconditional pass gives <b>f</b><sub>u</sub>, and the next step receives
+    <b>f</b><sub>u</sub> + <i>w</i> (<b>f</b><sub>c</sub> − <b>f</b><sub>u</sub>). The two are optional and can be combined,
+    sharing the same unconditional pass.</p>
+</section>
+
+<section class="col" id="results">
+  <h2>Results</h2>
+  <p>fwDiT substantially improves all pre-trained baselines without guidance, often beyond even the guided pre-trained
+  models. With our feature-space guidance (F-CFG), it improves further, reaching 1.30 FID on REPA. Class-conditional
+  ImageNet 256×256, FID (lower is better).</p>
+  <div role="img" aria-label="Bar chart of FID per backbone, without guidance then with guidance. DiT-XL/2: pre-trained 9.70, fwDiT 1.95; pre-trained with CFG 2.79, fwDiT with F-CFG 1.58. SiT-XL/2: 8.67, 1.74; 2.29, 1.59. REPA: 6.00, 1.36; 1.45, 1.30.">
+    <svg class="chart" id="fidChart" viewBox="0 0 880 380" aria-hidden="true"></svg>
+  </div>
+  <button class="replay" id="fidReplay" type="button">Replay</button>
+  <div class="legend" aria-hidden="true">
+    <span><i style="background: #cfcac2"></i>Pre-trained</span>
+    <span><i style="background: #d9782d"></i><b style="color: var(--accent-ink)">fwDiT</b></span>
+    <span><i style="background: #8c8880"></i>Pre-trained + CFG</span>
+    <span><i style="background: #9c4d14"></i><b style="color: #9c4d14">fwDiT + F-CFG</b></span>
+  </div>
+
+  <div class="split">
+    <div>
+      <h3>Fast adaptation</h3>
+      <p class="sub">fwDiT improves performance rapidly: in under 30 minutes of fine-tuning on a single GPU, unguided FID of
+      SiT-XL/2 drops from 8.67 to 2.32, matching the pre-trained model with CFG.</p>
+      <div role="img" aria-label="Unguided FID versus fine-tuning iterations for SiT-XL/2. fwDiT: 8.67, 7.20, 5.65, 5.73, 4.76, 3.48 at 0, 50, 150, 250, 350, 450 iterations. fwDiT with adapter scaling: 8.67, 5.82, 3.13, 2.67, 2.32, 2.32. Pre-trained with CFG: 2.29.">
+        <svg class="chart" id="quickChart" viewBox="0 0 420 270" aria-hidden="true"></svg>
+      </div>
+    </div>
+    <div>
+      <h3>Low sampling budgets</h3>
+      <p class="sub">With only 12 network evaluations, fwDiT with adapter scaling (<i>s</i> = 0) beats the pre-trained SiT-XL/2
+      at 250. Remarkably, both use the <strong>same weights</strong>: the only difference is the forwarded features <b>f</b>.</p>
+      <div role="img" aria-label="FID versus network evaluations for SiT-XL/2. Pre-trained: 21.0, 16.9, 15.0, 13.8 at 12 to 24 evaluations. fwDiT with adapter scaling: 7.1, 4.2, 3.3, 3.0. Pre-trained at 250 evaluations: 8.67.">
+        <svg class="chart" id="nfeChart" viewBox="0 0 420 270" aria-hidden="true"></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="split scale-row">
+    <div>
+      <h3>fwDiT compensates for smaller models</h3>
+      <p class="sub">With one epoch of fine-tuning and adapter scaling, SiT-B/2 beats the 2.5× larger SiT-L/2, and SiT-L/2
+      beats the larger and much longer trained SiT-XL/2.</p>
+    </div>
+    <div>
+      <div role="img" aria-label="Unguided FID versus parameters. Pre-trained SiT-B/2 28.23, SiT-L/2 13.94, SiT-XL/2 8.67. After one epoch of fwDiT fine-tuning with adapter scaling (adding a projector and LoRA): SiT-B/2 at 168M parameters reaches 13.69, below the pre-trained SiT-L/2, and SiT-L/2 at 585M reaches 5.21, below the pre-trained SiT-XL/2.">
+        <svg class="chart" id="scaleChart" viewBox="0 0 420 270" aria-hidden="true"></svg>
+      </div>
+      <button class="replay" id="scaleReplay" type="button">Replay</button>
+    </div>
+  </div>
+</section>
+
+<section class="col" id="qualitative">
+  <h2>Qualitative Comparisons</h2>
+  <p>The pre-trained model (top) and fwDiT (bottom), from the same initial noise and with the same sampling budget, without
+  guidance.</p>
+  <div class="tabs" role="tablist" aria-label="Backbone">
+    <button class="tab" role="tab" aria-selected="true" data-k="dit">DiT-XL/2</button>
+    <button class="tab" role="tab" aria-selected="false" data-k="sit">SiT-XL/2</button>
+    <button class="tab" role="tab" aria-selected="false" data-k="repa">REPA</button>
+  </div>
+  <div class="qwrap" role="tabpanel">
+    <div class="qlabels" aria-hidden="true"><span>Pre-trained</span><span class="o">fwDiT</span></div>
+    <div class="qstage">
+      <div class="qscroll" id="qual" tabindex="0" aria-label="Pre-trained (top) and fwDiT (bottom) samples from the same noise; scroll for more"></div>
+      <button type="button" class="qarrow l" id="qprev" aria-label="Previous examples">‹</button>
+      <button type="button" class="qarrow r" id="qnext" aria-label="More examples">›</button>
+    </div>
+  </div>
+  <div class="qnav"><span id="qcount"></span></div>
+</section>
+
+<section class="col" id="bibtex">
+  <h2>BibTeX</h2>
+  <div class="bib">
+    <button class="copy" id="copyBib" type="button">Copy</button>
+<pre id="bibText">@article{gilo2026fwdit,
+  title   = {fwDiT: Boosting Diffusion Transformers with
+             Cross-Step Feature Forwarding},
+  author  = {Gilo, Daniel and Rotstein, Noam and Litany, Or},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre>
+  </div>
+</section>
+
+<footer>Daniel Gilo, Noam Rotstein, Or Litany · Technion &amp; NVIDIA · 2026<br>
+  <span class="credit">Chart animation inspired by the <a href="https://sunovivid.github.io/correction-training/">Correction Training</a> project page.</span></footer>
+
+<script>
+(function () {
+  // ---- teaser images (native 256 px samples) ----
+  ["pre", "ours"].forEach(function (k) {
+    var g = document.getElementById(k === "pre" ? "teaserPre" : "teaserOurs"), h = "";
+    for (var j = 0; j < 4; j++) h += '<img src="static/img/teaser/' + k + "_" + j + '.png" width="256" height="256" alt="' +
+      (k === "pre" ? "Pre-trained" : "fwDiT") + " sample " + (j + 1) + '">';
+    g.innerHTML = h;
+  });
+  setTimeout(function () { fitTeaser(); }, 0);
+
+  // ---- abstract ----
+  var absBtn = document.getElementById("absBtn"), abs = document.getElementById("abs");
+  absBtn.addEventListener("click", function () {
+    var open = abs.classList.toggle("open");
+    absBtn.setAttribute("aria-expanded", open ? "true" : "false"); absBtn.textContent = open ? "Show less" : "Read more";
+  });
+
+  // ---- teaser: scale the plot so its axes box spans exactly the two image rows (as in the paper) ----
+  var tz = document.querySelector(".teaser"), plot = tz.querySelector(".scale");
+  var AX_TOP = 0.0768, AX_BOT = 0.8373;   // axes-box top / x-axis as fractions of the plot image height
+  function fitTeaser() {
+    if (window.matchMedia("(max-width: 760px)").matches) { plot.style.height = ""; plot.style.marginTop = ""; return; }
+    for (var it = 0; it < 6; it++) {   // the image column narrows as the plot widens: iterate to a fixed point
+      var c = tz.getBoundingClientRect().top;
+      var t = document.getElementById("teaserPre").getBoundingClientRect().top - c;
+      var b = document.getElementById("teaserOurs").getBoundingClientRect().bottom - c;
+      var h = (b - t) / (AX_BOT - AX_TOP);
+      plot.style.height = h.toFixed(1) + "px"; plot.style.marginTop = (t - AX_TOP * h).toFixed(1) + "px";
+    }
+  }
+  window.addEventListener("resize", fitTeaser);
+  window.addEventListener("load", fitTeaser);
+
+  // ---- motivation animation: inline the SVG so it can be restarted; plays when scrolled into view, loops ----
+  var anim = document.getElementById("anim"), svgEl = null, timer = null, LOOP = 38000;
+  function play() {
+    if (!svgEl) return;
+    svgEl.classList.remove("play"); void svgEl.getBoundingClientRect(); svgEl.classList.add("play");
+    clearTimeout(timer); timer = setTimeout(play, LOOP);
+  }
+  fetch("static/img/motivation.svg").then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (t) {
+    var box = document.createElement("div"); box.innerHTML = t;
+    svgEl = box.querySelector("svg"); if (!svgEl) return;
+    svgEl.removeAttribute("width"); svgEl.removeAttribute("height"); svgEl.classList.remove("play");
+    anim.replaceChild(svgEl, anim.querySelector("img"));
+    if ("IntersectionObserver" in window) {
+      var seen = false;
+      new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting && !seen) { seen = true; play(); } }); },
+                               { threshold: 0.35 }).observe(anim);
+    } else play();
+  }).catch(function () {});
+  document.getElementById("replay").addEventListener("click", play);
+
+  // ---- FID bar chart (paper Table 2, FID-50k), told in three phases (pre-trained -> + feature forwarding -> guided pair);
+  //      fwDiT bars appear at the pre-trained FID and drop to their own, leaving a dashed outline of the removed part.
+  var data = [
+    { name: "DiT-XL/2", v: [9.70, 1.95, 2.79, 1.58] },
+    { name: "SiT-XL/2", v: [8.67, 1.74, 2.29, 1.59] },
+    { name: "REPA",     v: [6.00, 1.36, 1.45, 1.30] }
+  ];
+  var names = ["Pre-trained", "fwDiT", "Pre-trained + CFG", "fwDiT + F-CFG"];
+  var cols = ["#cfcac2", "#d9782d", "#8c8880", "#9c4d14"];   // ours: the two oranges
+  var NS = "http://www.w3.org/2000/svg";
+  function mk(svg) {
+    return function (tag, attrs, text) {
+      var e = document.createElementNS(NS, tag);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      if (text != null) e.textContent = text;
+      svg.appendChild(e); return e;
+    };
+  }
+  (function () {
+    var svg = document.getElementById("fidChart"), el = mk(svg);
+    var W = 880, H = 380, L = 50, R = 8, T = 72, B = 58, ymax = 10;
+    var y = function (v) { return T + (H - T - B) * (1 - v / ymax); };
+    [0, 2, 4, 6, 8, 10].forEach(function (t) {
+      el("line", { x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: "#ece9e4", "stroke-width": 1 });
+      el("text", { x: L - 10, y: y(t) + 4, "text-anchor": "end", "font-size": 13, fill: "#8b8e94" }, t);
+    });
+    el("text", { x: 14, y: T + (H - T - B) / 2, "font-size": 13, fill: "#5d6066", "text-anchor": "middle",
+                 transform: "rotate(-90 14 " + (T + (H - T - B) / 2) + ")" }, "FID ↓");
+    var defs = el("defs", {}); defs.innerHTML = '<marker id="dropHead" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="9" markerHeight="7" ' +
+      'markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,4 L0,8 L2.5,4 z" fill="#b45d1c"/></marker>';
+    var phaseText = el("text", { x: W / 2, y: 28, "text-anchor": "middle", "font-size": 19, "font-weight": 600,
+                                 fill: "#1b1c1e", "font-family": "Source Serif 4, Georgia, serif" }, "");
+    var PH = [[["Pre-trained", null], [", no guidance", null]], [["fwDiT", "#d9782d"], [", no guidance", null]],
+              [["Pre-trained + CFG", null], [", for comparison", null]], [["fwDiT + F-CFG", "#9c4d14"]]];
+    var shown = -1;
+    function setPhase(k) {   // title runs; ours in its bar colour
+      if (k === shown) return; shown = k;
+      while (phaseText.firstChild) phaseText.removeChild(phaseText.firstChild);
+      PH[k].forEach(function (r) {
+        var ts = document.createElementNS(NS, "tspan"); ts.textContent = r[0];
+        if (r[1]) ts.setAttribute("fill", r[1]);
+        phaseText.appendChild(ts);
+      });
+    }
+    var gw = (W - L - R) / data.length, bw = 42, gap = 5, pg = 18, inner = 4 * bw + 2 * gap + pg, bars = [];
+    data.forEach(function (d, i) {
+      var x0 = L + i * gw + (gw - inner) / 2;
+      d.v.forEach(function (v, j) {
+        var x = x0 + j * (bw + gap) + (j >= 2 ? pg - gap : 0), b = { v: v, j: j, i: i };
+        var ours = j % 2 === 1, oc = j === 1 ? "#d9782d" : "#9c4d14", ot = j === 1 ? "#b45d1c" : "#9c4d14";
+        if (ours) b.pre = d.v[j - 1];   // starts at the matching pre-trained bar (no guidance / CFG) and drops to its own value
+        b.r = el("rect", { x: x, y: y(0), width: bw, height: 0, rx: 3.5, fill: cols[j], opacity: 0 });
+        var tt = document.createElementNS(NS, "title"); tt.textContent = d.name + ", " + names[j] + ": " + v.toFixed(2); b.r.appendChild(tt);
+        b.lab = el("text", { x: x + bw / 2, y: y(v) - 7, "text-anchor": "middle", "font-size": ours ? 14.5 : 13.5,
+                             "font-weight": ours ? 700 : 400, fill: ours ? ot : "#5d6066", opacity: 0,
+                             "paint-order": "stroke", stroke: "#fff", "stroke-width": 4, "stroke-linejoin": "round" }, v.toFixed(2));
+        if (j === 1) {   // unguided: pre-trained level (dotted), an arrow following the bar down, and the FID factor
+          b.lvl = el("line", { x1: x - 2, x2: x + bw + 2, y1: y(b.pre), y2: y(b.pre), stroke: "#b45d1c", "stroke-width": 1.3,
+                               "stroke-dasharray": "2 3", opacity: 0 });
+          b.arr = el("line", { x1: x + bw / 2, x2: x + bw / 2, y1: y(b.pre), y2: y(b.pre), stroke: "#b45d1c", "stroke-width": 1.8,
+                               "marker-end": "url(#dropHead)", opacity: 0 });
+          var my = (y(b.pre) + y(v)) / 2 - 12;
+          b.pill = el("g", { opacity: 0 });
+          var pr = document.createElementNS(NS, "rect");
+          [["x", x + bw / 2 - 25], ["y", my - 11], ["width", 50], ["height", 22], ["rx", 11], ["fill", "#d9782d"]].forEach(function (a) { pr.setAttribute(a[0], a[1]); });
+          var pt = document.createElementNS(NS, "text");
+          [["x", x + bw / 2], ["y", my + 4.5], ["text-anchor", "middle"], ["font-size", 13], ["font-weight", 700], ["fill", "#fff"]].forEach(function (a) { pt.setAttribute(a[0], a[1]); });
+          pt.textContent = "−" + Math.round(100 * (1 - v / b.pre)) + "%";
+          b.pill.appendChild(pr); b.pill.appendChild(pt);
+        }
+        bars.push(b);
+      });
+      var cu = x0 + bw + gap / 2, cg = x0 + 2 * bw + gap + pg + bw + gap / 2;
+      el("text", { x: cu, y: y(0) + 16, "text-anchor": "middle", "font-size": 12, fill: "#8b8e94" }, "no guidance");
+      el("text", { x: cg, y: y(0) + 16, "text-anchor": "middle", "font-size": 12, fill: "#8b8e94" }, "with guidance");
+      el("text", { x: x0 + inner / 2, y: H - 12, "text-anchor": "middle", "font-size": 15, "font-weight": 600, fill: "#1b1c1e" }, d.name);
+    });
+    el("line", { x1: L, x2: W - R, y1: y(0), y2: y(0), stroke: "#b9b5ae", "stroke-width": 1 });
+
+    var GROW = 1150, FADE = 550, MOVE = 1900, STAG = 400, PAUSE = 1150;
+    var ease = function (u) { u = Math.min(1, Math.max(0, u)); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+    var cl = function (u) { return Math.min(1, Math.max(0, u)); };
+    var P = [0], DROP = FADE + MOVE + 2 * STAG + PAUSE, RISE = GROW + 2 * STAG + PAUSE;
+    P.push(P[0] + RISE); P.push(P[1] + DROP); P.push(P[2] + RISE); var END = P[3] + DROP;   // phase j starts at P[j] (bar j)
+    function setBar(b, v) { b.r.setAttribute("y", y(v)); b.r.setAttribute("height", Math.max(0, y(0) - y(v))); }
+    function draw(t) {
+      setPhase(t >= P[3] ? 3 : t >= P[2] ? 2 : t >= P[1] ? 1 : 0);
+      bars.forEach(function (b) {
+        var st = STAG * b.i, local, v;
+        if (b.j % 2 === 1) {
+          local = t - P[b.j] - st;
+          var u = ease((local - FADE) / MOVE);
+          v = b.pre + (b.v - b.pre) * u;
+          var on = local < 0 ? 0 : cl(local / FADE);
+          setBar(b, v); b.r.setAttribute("opacity", on);
+          b.lab.textContent = v.toFixed(2); b.lab.setAttribute("y", y(v) - 7); b.lab.setAttribute("opacity", on);
+          if (b.j === 1) {
+            var moving = local >= FADE;
+            b.lvl.setAttribute("opacity", moving ? 1 : 0);
+            b.arr.setAttribute("y2", Math.max(y(b.pre), y(v) - 24)); b.arr.setAttribute("opacity", moving && y(v) - y(b.pre) > 30 ? 1 : 0);
+            b.pill.setAttribute("opacity", cl((local - FADE - 0.8 * MOVE) / 300));
+          }
+        } else {
+          local = t - P[b.j] - st;
+          var g = ease(local / GROW);
+          v = local < 0 ? 0 : b.v * g;
+          setBar(b, v); b.r.setAttribute("opacity", local < 0 ? 0 : 1);
+          b.lab.setAttribute("opacity", local < 0 ? 0 : cl(g * 3 - 2));
+        }
+      });
+    }
+    var raf = 0, start = 0, played = false;
+    function frame(now) { var t = now - start; draw(t); if (t < END) raf = requestAnimationFrame(frame); }
+    function play() {
+      cancelAnimationFrame(raf); played = true;
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { draw(END); return; }
+      start = performance.now(); raf = requestAnimationFrame(frame);
+    }
+    draw(0);
+    document.getElementById("fidReplay").addEventListener("click", play);
+    // start once ~40% of the chart is on screen (observer plus scroll / resize / load checks, in case a callback is missed)
+    function check() {
+      if (played) return;
+      var r = svg.getBoundingClientRect(), seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+      if (r.height > 0 && seen >= Math.min(r.height, innerHeight) * 0.4) {
+        play(); if (io) io.disconnect(); removeEventListener("scroll", check); removeEventListener("resize", check);
+      }
+    }
+    var io = "IntersectionObserver" in window ? new IntersectionObserver(check, { threshold: [0, 0.25, 0.5, 0.75, 1] }) : null;
+    if (io) io.observe(svg);
+    addEventListener("scroll", check, { passive: true }); addEventListener("resize", check); addEventListener("load", check);
+    requestAnimationFrame(check);
+  })();
+
+  // ---- line charts (paper Figs. quick / low-NFE, FID-50k) ----
+  function lineChart(id, o) {
+    var svg = document.getElementById(id), el = mk(svg);
+    var W = 420, H = 270, L = 44, R = 12, T = 14, B = 44;
+    var x = function (v) { return L + (W - L - R) * (v - o.x0) / (o.x1 - o.x0); };
+    var y = function (v) { return T + (H - T - B) * (1 - v / o.ymax); };
+    o.yt.forEach(function (t) {
+      el("line", { x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: "#ece9e4", "stroke-width": 1 });
+      el("text", { x: L - 8, y: y(t) + 4, "text-anchor": "end", "font-size": 12, fill: "#8b8e94" }, t);
+    });
+    o.xt.forEach(function (t) { el("text", { x: x(t), y: H - 24, "text-anchor": "middle", "font-size": 12, fill: "#8b8e94" }, t); });
+    el("text", { x: (L + W - R) / 2, y: H - 6, "text-anchor": "middle", "font-size": 12.5, fill: "#5d6066" }, o.xl);
+    el("text", { x: 12, y: T + (H - T - B) / 2, "font-size": 12.5, fill: "#5d6066", "text-anchor": "middle",
+                 transform: "rotate(-90 12 " + (T + (H - T - B) / 2) + ")" }, "FID ↓");
+    el("line", { x1: L, x2: W - R, y1: y(0), y2: y(0), stroke: "#b9b5ae", "stroke-width": 1 });
+    o.h.forEach(function (h) {
+      el("line", { x1: L, x2: W - R, y1: y(h.v), y2: y(h.v), stroke: h.c, "stroke-width": 1.6, "stroke-dasharray": h.dash });
+      if (h.below) el("text", { x: L + 6, y: y(h.v) + 16, "text-anchor": "start", "font-size": 12, fill: h.c }, h.lab);   // left, under the line
+      else el("text", { x: W - R, y: y(h.v) - 6, "text-anchor": "end", "font-size": 12, fill: h.c }, h.lab);
+    });
+    if (o.arrow) {   // annotation: the only difference between two curves
+      var A = o.arrow, mid = "ah" + id;
+      var dfs = el("defs", {}); dfs.innerHTML = '<marker id="' + mid + '" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="10" markerHeight="8" ' +
+        'markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,4 L0,8 L2.5,4 z" fill="' + A.c + '"/></marker>';
+      el("line", { x1: x(A.x), x2: x(A.x), y1: y(A.from) + 9, y2: y(A.to) - 9, stroke: A.c, "stroke-width": 2.2, "marker-end": "url(#" + mid + ")" });
+      var tx = el("text", { x: x(A.x) + 9, y: (y(A.from) + y(A.to)) / 2 + 6, "font-size": 17, "font-weight": 700, fill: A.c }, "+ ");
+      var tb = document.createElementNS(NS, "tspan"); tb.setAttribute("font-weight", 800); tb.setAttribute("font-family", "Source Serif 4, Georgia, serif");
+      tb.textContent = "f"; tx.textContent = "+ "; tx.appendChild(tb);
+    }
+    o.s.forEach(function (sr) {
+      var d = sr.p.map(function (p, k) { return (k ? "L" : "M") + x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1); }).join(" ");
+      el("path", { d: d, fill: "none", stroke: sr.c, "stroke-width": 2.2, "stroke-linejoin": "round", "stroke-linecap": "round" });
+      sr.p.forEach(function (p) {
+        var c = el("circle", { cx: x(p[0]), cy: y(p[1]), r: 3.6, fill: sr.c, stroke: "#fff", "stroke-width": 1.2 });
+        var tt = document.createElementNS(NS, "title"); tt.textContent = sr.lab + ": " + p[1].toFixed(2); c.appendChild(tt);
+      });
+      var e = sr.p[sr.at];
+      el("text", { x: x(e[0]) + (sr.dx || 0), y: y(e[1]) + (sr.dy || -9), "text-anchor": sr.anchor || "middle", "font-size": 12.5,
+                   "font-weight": 600, fill: sr.c }, sr.lab);
+    });
+  }
+  lineChart("quickChart", {
+    x0: 0, x1: 450, xt: [0, 150, 300, 450], xl: "fine-tuning iterations", ymax: 9, yt: [0, 3, 6, 9],
+    h: [{ v: 2.29, c: "#8c8880", dash: "6 4", lab: "pre-trained + CFG", below: true }],
+    s: [{ lab: "fwDiT", c: "#d9782d", p: [[0, 8.67], [50, 7.20], [150, 5.65], [250, 5.73], [350, 4.76], [450, 3.48]], at: 3, dy: -10 },
+        { lab: "fwDiT + AS", c: "#d99a1e", p: [[0, 8.67], [50, 5.82], [150, 3.13], [250, 2.67], [350, 2.32], [450, 2.32]], at: 2, dx: 10, dy: -7, anchor: "start" }]
+  });
+  lineChart("nfeChart", {
+    x0: 11, x1: 25, xt: [12, 16, 20, 24], xl: "network evaluations", ymax: 25, yt: [0, 5, 10, 15, 20, 25],
+    h: [{ v: 8.67, c: "#8c8880", dash: "2 4", lab: "pre-trained, 250 NFE" }],
+    arrow: { x: 18, from: 15.99, to: 3.58, c: "#d99a1e", lab: "+ f" },   // at the centre of the range: both curves interpolated there
+    s: [{ lab: "pre-trained", c: "#c9c5bd", p: [[12, 21.0], [16, 16.94], [20, 15.03], [24, 13.75]], at: 0, dx: 8, dy: -9, anchor: "start" },
+        { lab: "fwDiT + AS", c: "#d99a1e", p: [[11.9, 7.08], [15.6, 4.15], [19.2, 3.29], [22.9, 3.01]], at: 3, dx: 0, dy: -12, anchor: "end" }]
+  });
+
+  // ---- smaller models, one epoch (paper teaser, right): pre-trained scaling curve, then B/2 and L/2 drop after one epoch
+  //      of fwDiT fine-tuning (+ AS), then guides to the next-larger pre-trained model
+  (function () {
+    var svg = document.getElementById("scaleChart"), el = mk(svg);
+    var W = 420, H = 270, L = 44, R = 14, T = 22, B = 44, xmax = 750, ymax = 30;
+    var x = function (v) { return L + (W - L - R) * v / xmax; }, y = function (v) { return T + (H - T - B) * (1 - v / ymax); };
+    [0, 10, 20, 30].forEach(function (t) {
+      el("line", { x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: "#ece9e4", "stroke-width": 1 });
+      el("text", { x: L - 8, y: y(t) + 4, "text-anchor": "end", "font-size": 12, fill: "#8b8e94" }, t);
+    });
+    [200, 400, 600].forEach(function (t) { el("text", { x: x(t), y: H - 24, "text-anchor": "middle", "font-size": 12, fill: "#8b8e94" }, t + "M"); });
+    el("text", { x: (L + W - R) / 2, y: H - 6, "text-anchor": "middle", "font-size": 12.5, fill: "#5d6066" }, "parameters");
+    el("text", { x: 12, y: T + (H - T - B) / 2, "font-size": 12.5, fill: "#5d6066", "text-anchor": "middle",
+                 transform: "rotate(-90 12 " + (T + (H - T - B) / 2) + ")" }, "FID ↓");
+    el("line", { x1: L, x2: W - R, y1: y(0), y2: y(0), stroke: "#b9b5ae", "stroke-width": 1 });
+    var A = "#d9782d";   // fwDiT orange
+    var defs = el("defs", {}); defs.innerHTML = '<marker id="scaleHead" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="9" markerHeight="7" ' +
+      'markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,4 L0,8 L2.5,4 z" fill="' + A + '"/></marker>';
+    var M = [{ n: "SiT-B/2", p: 130.3, q: 167.5, pre: 28.23, ours: 13.69 }, { n: "SiT-L/2", p: 457.8, q: 584.8, pre: 13.94, ours: 5.21 },
+             { n: "SiT-XL/2", p: 675, pre: 8.67 }];   // q: parameters with fwDiT (+ LoRA, W, projector psi)
+    var pts = M.map(function (m) { return x(m.p) + "," + y(m.pre); }).join(" ");
+    var curve = el("polyline", { points: pts, fill: "none", stroke: "#c9c5bd", "stroke-width": 2.2, "stroke-linejoin": "round" });
+    var len = 0; for (var k = 1; k < M.length; k++) len += Math.hypot(x(M[k].p) - x(M[k - 1].p), y(M[k].pre) - y(M[k - 1].pre));
+    curve.setAttribute("stroke-dasharray", len); curve.setAttribute("stroke-dashoffset", len);
+    M.forEach(function (m, i) {
+      m.dot = el("circle", { cx: x(m.p), cy: y(m.pre), r: 4.5, fill: "#bdb8af", stroke: "#fff", "stroke-width": 1.4, opacity: 0 });
+      m.lab = el("text", { x: x(m.p) + (i === 2 ? 4 : 8), y: y(m.pre) - (i === 2 ? 13 : 9), "text-anchor": i === 2 ? "middle" : "start", "font-size": 12.5,
+                           fill: "#5d6066", opacity: 0 }, m.n);
+      if (m.ours != null) {
+        m.arr = el("line", { x1: x(m.p), y1: y(m.pre), x2: x(m.p), y2: y(m.pre), stroke: A, "stroke-width": 2, "marker-end": "url(#scaleHead)", opacity: 0 });
+        m.od = el("circle", { cx: x(m.p), cy: y(m.pre), r: 5, fill: A, stroke: "#fff", "stroke-width": 1.4, opacity: 0 });
+        m.ov = el("text", { x: x(m.q), y: y(m.ours) + 19, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "#b45d1c", opacity: 0,
+                            "paint-order": "stroke", stroke: "#fff", "stroke-width": 4 }, "fwDiT");
+        var mx = (x(m.p) + x(m.q)) / 2, my = (y(m.pre) + y(m.ours)) / 2;
+        m.ep = el("text", { x: mx + (i === 0 ? 10 : -10), y: my + 4, "text-anchor": i === 0 ? "start" : "end", "font-size": 12,
+                            "font-weight": 600, fill: "#b45d1c", opacity: 0, "paint-order": "stroke", stroke: "#fff", "stroke-width": 4 }, "+1 epoch");
+        var nx = M[i + 1];   // guide: from the fine-tuned point to the next-larger pre-trained model
+        m.guide = el("line", { x1: x(m.q), x2: x(m.q), y1: y(m.ours), y2: y(m.ours), stroke: A, "stroke-width": 1.4, "stroke-dasharray": "2 3", opacity: 0 });
+        m.gx = x(nx.p);
+      }
+    });
+    var ease = function (u) { u = Math.min(1, Math.max(0, u)); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+    var cl = function (u) { return Math.min(1, Math.max(0, u)); };
+    var P2 = 2300, P3 = 5300, END = 7000;
+    function draw(t) {
+      curve.setAttribute("stroke-dashoffset", len * (1 - ease(t / 1500)));
+      M.forEach(function (m, i) {
+        var a = cl((t - i * 450) / 300);
+        m.dot.setAttribute("opacity", a); m.lab.setAttribute("opacity", a);
+        if (m.ours == null) return;
+        var lt = t - P2 - i * 600, u = ease((lt - 300) / 1500);
+        var cx = x(m.p) + (x(m.q) - x(m.p)) * u, cy = y(m.pre + (m.ours - m.pre) * u);   // moves along the diagonal
+        m.od.setAttribute("opacity", cl(lt / 300)); m.od.setAttribute("cx", cx); m.od.setAttribute("cy", cy);
+        var dx = cx - x(m.p), dy = cy - y(m.pre), dl = Math.hypot(dx, dy), sh = dl > 0 ? 9 / dl : 0;   // stop short of the dot
+        m.arr.setAttribute("opacity", lt > 300 && dl > 24 ? 1 : 0);
+        m.arr.setAttribute("x2", cx - dx * sh); m.arr.setAttribute("y2", cy - dy * sh);
+        m.ov.setAttribute("opacity", cl((lt - 1500) / 300)); m.ep.setAttribute("opacity", cl((lt - 1200) / 300));
+        var g = ease((t - P3 - i * 500) / 900);
+        m.guide.setAttribute("x2", x(m.q) + (m.gx - x(m.q)) * g); m.guide.setAttribute("opacity", t >= P3 + i * 500 ? 1 : 0);
+      });
+    }
+    var raf = 0, start = 0, played = false;
+    function frame(now) { var t = now - start; draw(t); if (t < END) raf = requestAnimationFrame(frame); }
+    function play() {
+      cancelAnimationFrame(raf); played = true;
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { draw(END); return; }
+      start = performance.now(); raf = requestAnimationFrame(frame);
+    }
+    draw(0);
+    document.getElementById("scaleReplay").addEventListener("click", play);
+    function check() {
+      if (played) return;
+      var r = svg.getBoundingClientRect(), seen = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+      if (r.height > 0 && seen >= Math.min(r.height, innerHeight) * 0.5) { play(); removeEventListener("scroll", check); }
+    }
+    addEventListener("scroll", check, { passive: true }); addEventListener("resize", check); addEventListener("load", check);
+    requestAnimationFrame(check);
+  })();
+
+  // ---- qualitative: all 14 pairs per model from the paper (main figure + appendix), lossless, horizontally scrollable ----
+  var qual = document.getElementById("qual"), QN = 14, qnames = { sit: "SiT-XL/2", repa: "REPA", dit: "DiT-XL/2" };
+  var qprev = document.getElementById("qprev"), qnext = document.getElementById("qnext");
+  function qupdate() {
+    var max = qual.scrollWidth - qual.clientWidth - 2;
+    qprev.disabled = qual.scrollLeft <= 2; qnext.disabled = qual.scrollLeft >= max;
+    qual.classList.toggle("end", qual.scrollLeft >= max);
+    var step = (qual.firstChild ? qual.firstChild.getBoundingClientRect().width : 176) + 6;
+    var first = Math.round(qual.scrollLeft / step) + 1, vis = Math.max(1, Math.floor(qual.clientWidth / step));
+    document.getElementById("qcount").textContent = first + "–" + Math.min(QN, first + vis - 1) + " of " + QN;
+  }
+  function show(k) {
+    var html = "";
+    for (var j = 0; j < QN; j++)
+      html += '<div class="qcol"><img src="static/img/qual/' + k + "_" + j + '_pre.png" alt="' + qnames[k] + ' pre-trained sample ' + (j + 1) +
+              '" width="256" height="256" loading="lazy"><img src="static/img/qual/' + k + "_" + j + '_ours.png" alt="' + qnames[k] +
+              ' fwDiT sample ' + (j + 1) + ', same noise" width="256" height="256" loading="lazy"></div>';
+    qual.innerHTML = html; qual.scrollLeft = 0; qupdate();
+    document.querySelectorAll(".tab").forEach(function (t) { t.setAttribute("aria-selected", t.dataset.k === k ? "true" : "false"); });
+  }
+  document.querySelectorAll(".tab").forEach(function (t) { t.addEventListener("click", function () { show(t.dataset.k); }); });
+  qprev.addEventListener("click", function () { qual.scrollBy({ left: -Math.max(182, qual.clientWidth - 182), behavior: "smooth" }); });
+  qnext.addEventListener("click", function () { qual.scrollBy({ left: Math.max(182, qual.clientWidth - 182), behavior: "smooth" }); });
+  qual.addEventListener("scroll", qupdate, { passive: true }); addEventListener("resize", qupdate);
+  show("dit");
+
+  // ---- copy BibTeX ----
+  var btn = document.getElementById("copyBib");
+  btn.addEventListener("click", function () {
+    var pre = document.getElementById("bibText");
+    var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1500); };
+    var sel = function () { var r = document.createRange(); r.selectNodeContents(pre); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); };
+    if (navigator.clipboard) navigator.clipboard.writeText(pre.textContent).then(done, sel); else sel();
+  });
+})();
+</script>
+</body>
+</html>
