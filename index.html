@@ -356,7 +356,6 @@ footer { padding-block: 30px 46px; text-align: center; color: var(--faint); font
       <button type="button" class="qarrow r" id="qnext" aria-label="More examples">›</button>
     </div>
   </div>
-  <div class="qnav"><span id="qcount"></span></div>
 </section>
 
 
@@ -694,9 +693,6 @@ footer { padding-block: 30px 46px; text-align: center; color: var(--faint); font
     var max = qual.scrollWidth - qual.clientWidth - 2;
     qprev.disabled = qual.scrollLeft <= 2; qnext.disabled = qual.scrollLeft >= max;
     qual.classList.toggle("end", qual.scrollLeft >= max);
-    var step = (qual.firstChild ? qual.firstChild.getBoundingClientRect().width : 176) + 6;
-    var first = Math.round(qual.scrollLeft / step) + 1, vis = Math.max(1, Math.floor(qual.clientWidth / step));
-    document.getElementById("qcount").textContent = first + "–" + Math.min(QN, first + vis - 1) + " of " + QN;
   }
   function show(k) {
     var html = "";
