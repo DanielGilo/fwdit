@@ -10,7 +10,7 @@
 <meta name="description" content="fwDiT: Boosting Diffusion Transformers with Cross-Step Feature Forwarding.">
 <meta property="og:title" content="fwDiT: Boosting Diffusion Transformers with Cross-Step Feature Forwarding">
 <meta property="og:description" content="Forwarding late-layer features between sampling steps: after two epochs of fine-tuning, unguided DiTs beat their guided versions.">
-<meta property="og:image" content="static/img/teaser/ours_0.png">
+<meta property="og:image" content="static/img/teaser/ours_0.jpg">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -284,10 +284,10 @@ footer { padding-block: 30px 46px; text-align: center; color: var(--faint); font
     </div>
     <figure class="enh">
       <span class="h">Pre-trained</span><span class="h o">+ forwarded <b>f</b></span>
-      <img src="static/img/enh/balloon_pre.png" alt="Pre-trained SiT-XL/2 sample of a balloon, distorted" width="256" height="256" loading="lazy">
-      <img src="static/img/enh/balloon_f.png" alt="Same noise, pre-trained model with forwarded features: a clean hot-air balloon" width="256" height="256" loading="lazy">
-      <img src="static/img/enh/corgi_pre.png" alt="Pre-trained SiT-XL/2 sample of a corgi, distorted" width="256" height="256" loading="lazy">
-      <img src="static/img/enh/corgi_f.png" alt="Same noise, pre-trained model with forwarded features: a clean corgi" width="256" height="256" loading="lazy">
+      <img src="static/img/enh/balloon_pre.jpg" alt="Pre-trained SiT-XL/2 sample of a balloon, distorted" width="256" height="256" loading="lazy">
+      <img src="static/img/enh/balloon_f.jpg" alt="Same noise, pre-trained model with forwarded features: a clean hot-air balloon" width="256" height="256" loading="lazy">
+      <img src="static/img/enh/corgi_pre.jpg" alt="Pre-trained SiT-XL/2 sample of a corgi, distorted" width="256" height="256" loading="lazy">
+      <img src="static/img/enh/corgi_f.jpg" alt="Same noise, pre-trained model with forwarded features: a clean corgi" width="256" height="256" loading="lazy">
     </figure>
   </div>
 
@@ -376,7 +376,7 @@ footer { padding-block: 30px 46px; text-align: center; color: var(--faint); font
   // ---- teaser images (native 256 px samples) ----
   ["pre", "ours"].forEach(function (k) {
     var g = document.getElementById(k === "pre" ? "teaserPre" : "teaserOurs"), h = "";
-    for (var j = 0; j < 4; j++) h += '<img src="static/img/teaser/' + k + "_" + j + '.png" width="256" height="256" alt="' +
+    for (var j = 0; j < 4; j++) h += '<img src="static/img/teaser/' + k + "_" + j + '.jpg" width="256" height="256" alt="' +
       (k === "pre" ? "Pre-trained" : "fwDiT") + " sample " + (j + 1) + '">';
     g.innerHTML = h;
   });
@@ -711,10 +711,12 @@ footer { padding-block: 30px 46px; text-align: center; color: var(--faint); font
   }
   function show(k) {
     var html = "";
-    for (var j = 0; j < QN; j++)
-      html += '<div class="qcol"><img src="static/img/qual/' + k + "_" + j + '_pre.png" alt="' + qnames[k] + ' pre-trained sample ' + (j + 1) +
-              '" width="256" height="256" loading="lazy"><img src="static/img/qual/' + k + "_" + j + '_ours.png" alt="' + qnames[k] +
-              ' fwDiT sample ' + (j + 1) + ', same noise" width="256" height="256" loading="lazy"></div>';
+    for (var j = 0; j < QN; j++) {
+      var ld = j < 5 ? "eager" : "lazy";   // the first visible columns load at once
+      html += '<div class="qcol"><img src="static/img/qual/' + k + "_" + j + '_pre.jpg" alt="' + qnames[k] + ' pre-trained sample ' + (j + 1) +
+              '" width="256" height="256" loading="' + ld + '"><img src="static/img/qual/' + k + "_" + j + '_ours.jpg" alt="' + qnames[k] +
+              ' fwDiT sample ' + (j + 1) + ', same noise" width="256" height="256" loading="' + ld + '"></div>';
+    }
     qual.innerHTML = html; qual.scrollLeft = 0; qupdate();
     document.querySelectorAll(".tab").forEach(function (t) { t.setAttribute("aria-selected", t.dataset.k === k ? "true" : "false"); });
   }
