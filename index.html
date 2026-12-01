@@ -113,6 +113,10 @@ ul.points li::marker { color: var(--accent); }
 /* ---------- motivation animation ---------- */
 .anim { position: relative; }
 .anim svg { width: 100%; height: auto; display: block; }
+.anim-ctl { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.anim-ctl .replay { margin: 0; }
+#anim svg.done .an { opacity: 1 !important; animation: none !important; }
+#anim svg.done .fl { display: none; }
 .replay { display: block; margin: 10px 0 0 auto; font: 500 13px/1 var(--sans); color: var(--muted); background: #fff;
   border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
 .replay:hover { color: var(--ink); }
@@ -249,7 +253,7 @@ footer { padding-block: 30px 46px; text-align: center; color: var(--faint); font
   <figure class="fig">
     <div class="anim" id="anim">
       <img src="static/img/motivation.svg" alt="Schematic. Top, standard sampling: each DiT evaluation turns noisy input tokens into semantic last-block features, which are thrown away; the next evaluation recomputes nearly the same features. Bottom, fwDiT: the last-block features are forwarded and added to the next evaluation's input tokens." width="1666" height="526">
-      <button class="replay" id="replay" type="button">Replay</button>
+      <div class="anim-ctl"><button class="replay" id="skip" type="button">Skip to end</button><button class="replay" id="replay" type="button">Replay</button></div>
     </div>
   </figure>
 </section>
@@ -408,7 +412,12 @@ footer { padding-block: 30px 46px; text-align: center; color: var(--faint); font
     var fresh = svgEl.cloneNode(true);   // a fresh copy restarts every animation from the beginning, even mid-run
     fresh.classList.add("play");
     svgEl.parentNode.replaceChild(fresh, svgEl); svgEl = fresh;
-    clearTimeout(timer); timer = setTimeout(play, LOOP);
+  }
+  function skip() {   // jump to the final frame
+    if (!svgEl) return;
+    var fresh = svgEl.cloneNode(true);
+    fresh.classList.remove("play"); fresh.classList.add("done");
+    svgEl.parentNode.replaceChild(fresh, svgEl); svgEl = fresh;
   }
   fetch("static/img/motivation.svg").then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (t) {
     var box = document.createElement("div"); box.innerHTML = t;
@@ -422,6 +431,7 @@ footer { padding-block: 30px 46px; text-align: center; color: var(--faint); font
     } else play();
   }).catch(function () {});
   document.getElementById("replay").addEventListener("click", play);
+  document.getElementById("skip").addEventListener("click", skip);
 
   // ---- FID bar chart (paper Table 2, FID-50k), told in three phases (pre-trained -> + feature forwarding -> guided pair);
   //      fwDiT bars appear at the pre-trained FID and drop to their own, leaving a dashed outline of the removed part.
@@ -502,7 +512,7 @@ footer { padding-block: 30px 46px; text-align: center; color: var(--faint); font
     });
     el("line", { x1: L, x2: W - R, y1: y(0), y2: y(0), stroke: "#b9b5ae", "stroke-width": 1 });
 
-    var GROW = 1150, FADE = 550, MOVE = 1900, STAG = 400, PAUSE = 1150;
+    var GROW = 920, FADE = 440, MOVE = 1520, STAG = 320, PAUSE = 920;
     var ease = function (u) { u = Math.min(1, Math.max(0, u)); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
     var cl = function (u) { return Math.min(1, Math.max(0, u)); };
     var P = [0], DROP = FADE + MOVE + 2 * STAG + PAUSE, RISE = GROW + 2 * STAG + PAUSE;
