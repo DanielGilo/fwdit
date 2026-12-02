@@ -5,7 +5,7 @@
 [Project page](https://danielgilo.github.io/fwdit/) · [Paper](https://danielgilo.github.io/fwdit/static/fwdit.pdf) ·
 [Models](https://huggingface.co/danielgilo)
 
-![Original SiT-XL/2 (top) and fwDiT (bottom), same initial noise, no guidance](assets/teaser.jpg)
+![Left: pre-trained SiT-XL/2 (top) and fwDiT (bottom), same initial noise, no guidance. Right: unguided FID vs. model size, before and after fwDiT fine-tuning.](assets/teaser.png)
 
 Diffusion transformers discard their rich internal features after each sampling step. fwDiT forwards them to the next
 step instead. After about two epochs of fine-tuning, the models beat the original guided models without any guidance.
