@@ -39,13 +39,15 @@ python sample.py --model danielgilo/fwdit-sit-xl-2-256 --preset fwdit+F-CFG   # 
 
 ```python
 import torch
+from PIL import Image
 from fwdit import FwDiT, sample, load_vae, decode
 
 model = FwDiT.from_pretrained("danielgilo/fwdit-sit-xl-2-256").cuda()
 images = decode(load_vae("cuda"), sample(model, torch.tensor([207, 360, 387, 974], device="cuda")))
+Image.fromarray(images[0]).save("sample.png")
 ```
 
-The model is downloaded on first use. Options: `--steps`, `--s` (adapter scale), `--fcfg` (feature-space CFG),
+Run from the repository root. The model is downloaded on first use. Options: `--steps`, `--s` (adapter scale), `--fcfg` (feature-space CFG),
 `--cfg` (CFG), `--classes`; see `python sample.py --help`.
 
 ## Evaluate

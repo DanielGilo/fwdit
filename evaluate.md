@@ -22,7 +22,7 @@ the individual knobs to evaluate another setting, e.g. `--preset fwdit+F-CFG`. T
 
 ```bash
 git clone https://github.com/openai/guided-diffusion.git
-pip install -r guided-diffusion/evaluations/requirements.txt    # TensorFlow; a separate environment is easiest
+pip install "tensorflow[and-cuda]" scipy requests tqdm    # TensorFlow 2; a separate environment is easiest
 
 # reference batches (ImageNet training-set statistics)
 wget https://openaipublic.blob.core.windows.net/diffusion/jul-2021/ref_batches/imagenet/256/VIRTUAL_imagenet256_labeled.npz
