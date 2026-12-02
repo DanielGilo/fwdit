@@ -52,9 +52,11 @@ The model is downloaded on first use. Options: `--steps`, `--s` (adapter scale),
 
 ```bash
 torchrun --nproc_per_node=8 generate.py --model danielgilo/fwdit-sit-xl-2-256 --out samples.npz   # 50k samples
+python evaluate_dinov2.py --samples samples.npz --ref VIRTUAL_imagenet256_labeled.npz            # DINOv2 metrics
 ```
 
-Then score `samples.npz` with the ADM evaluator, as described in [evaluate.md](evaluate.md).
+Inception metrics (FID, precision, recall) come from the ADM evaluator; [evaluate.md](evaluate.md) has both steps and the
+reference batches.
 
 ## License
 

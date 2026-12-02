@@ -5,3 +5,4 @@ huggingface_hub>=0.25
 safetensors
 numpy
 pillow
+scipy
