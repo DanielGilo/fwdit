@@ -2,7 +2,7 @@
 
 **Daniel Gilo, Noam Rotstein, Or Litany** · Technion &amp; NVIDIA
 
-[Project page](https://danielgilo.github.io/fwdit/) · [Paper](https://danielgilo.github.io/fwdit/static/fwdit.pdf) ·
+[Project page](https://danielgilo.github.io/fwdit/) · [Paper](https://arxiv.org/abs/2612.02632) ·
 [Models](https://huggingface.co/danielgilo)
 
 ![Left: pre-trained SiT-XL/2 (top) and fwDiT (bottom), same initial noise, no guidance. Right: unguided FID vs. model size, before and after fwDiT fine-tuning.](assets/teaser.png)
@@ -71,7 +71,7 @@ except the DiT model, which is CC BY-NC 4.0 like the original DiT.
 @article{gilo2026fwdit,
   title   = {fwDiT: Boosting Diffusion Transformers with Cross-Step Feature Forwarding},
   author  = {Gilo, Daniel and Rotstein, Noam and Litany, Or},
-  journal = {arXiv preprint},
+  journal = {arXiv preprint arXiv:2612.02632},
   year    = {2026}
 }
 ```
