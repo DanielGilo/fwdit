@@ -484,7 +484,7 @@ footer { padding-block: 30px 46px; text-align: center; color: var(--faint); font
     var phaseText = el("text", { x: W / 2, y: 28, "text-anchor": "middle", "font-size": 19, "font-weight": 600,
                                  fill: "#1b1c1e", "font-family": "Source Serif 4, Georgia, serif" }, "");
     var PH = [[["Pre-trained", null], [", no guidance", null]], [["fwDiT", "#d9782d"], [", no guidance", null]],
-              [["Pre-trained + CFG", null], [", for comparison", null]], [["fwDiT + F-CFG", "#9c4d14"]]];
+              [["Pre-trained + CFG", null]], [["fwDiT + F-CFG", "#9c4d14"]]];
     var shown = -1;
     function setPhase(k) {   // title runs; ours in its bar colour
       if (k === shown) return; shown = k;
