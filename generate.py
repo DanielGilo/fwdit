@@ -35,7 +35,7 @@ def main(a):
         b = min(a.batch_size, n - i)
         z = torch.randn(b, model.base.in_channels, r, r, device=device, generator=g)
         y = torch.randint(0, model.backbone.null_label, (b,), device=device, generator=g)
-        images.append(decode(vae, sample(model, y, z=z, preset=a.preset, merge=a.merge, **knobs)))
+        images.append(decode(vae, sample(model, y, z=z, preset=a.preset, merge=not a.no_merge, **knobs)))
         if rank == 0:
             print(f"  {(i + b) * world}/{n * world}", flush=True)
     part = f"{a.out}.rank{rank}.npy"
@@ -66,5 +66,5 @@ if __name__ == "__main__":
     p.add_argument("--fcfg-t-min", type=float)
     p.add_argument("--cfg", type=float)
     p.add_argument("--tf32", action=argparse.BooleanOptionalAction, default=True)
-    p.add_argument("--merge", action="store_true", help="merge the adapters (faster; the paper's runs were unmerged)")
+    p.add_argument("--no-merge", action="store_true", help="keep the adapters unmerged (as the paper's runs; ~1.4x slower)")
     main(p.parse_args())
