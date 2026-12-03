@@ -68,7 +68,7 @@ except the DiT model, which is CC BY-NC 4.0 like the original DiT.
 ## Citation
 
 ```bibtex
-@misc{gilo2026fwditboostingdiffusiontransformers,
+@misc{gilo2026fwdit,
       title={fwDiT: Boosting Diffusion Transformers with Cross-Step Feature Forwarding},
       author={Daniel Gilo and Noam Rotstein and Or Litany},
       year={2026},
