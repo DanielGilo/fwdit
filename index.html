@@ -196,7 +196,7 @@ footer { padding-block: 30px 46px; text-align: center; color: var(--faint); font
   </div>
   <div class="affil"><span><sup>1</sup>Technion</span><span><sup>2</sup>NVIDIA</span></div>
   <nav class="buttons" aria-label="Links">
-    <a class="btn" href="static/fwdit.pdf">
+    <a class="btn" href="https://arxiv.org/pdf/2612.02632">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 3.5V8h4.5zM8 12h8v1.6H8zm0 3.5h8v1.6H8z"/></svg>PDF</a>
     <a class="btn" href="https://arxiv.org/abs/2612.02632">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v2H4zm2 4h12l-1.2 12H7.2zm3 2.2.6 7.6h1.5l-.4-7.6zm4.3 0-.4 7.6h1.5l.6-7.6z"/></svg>arXiv</a>
@@ -426,19 +426,27 @@ footer { padding-block: 30px 46px; text-align: center; color: var(--faint); font
   window.addEventListener("resize", fitTeaser);
   window.addEventListener("load", fitTeaser);
 
-  // ---- motivation animation: inline the SVG so it can be restarted; plays when scrolled into view, loops ----
-  var anim = document.getElementById("anim"), svgEl = null, timer = null, LOOP = 38000;
+  // ---- motivation animation: inline the SVG so it can be restarted; plays when scrolled into view, then replays after
+  //      the full diagram has been shown for HOLD ms (also after "Skip to end") ----
+  var anim = document.getElementById("anim"), svgEl = null, timer = null, HOLD = 5000, LEN = 31630;
+  var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function again(ms) { clearTimeout(timer); if (!still) timer = setTimeout(play, ms); }
   function play() {
     if (!svgEl) return;
     var fresh = svgEl.cloneNode(true);   // a fresh copy restarts every animation from the beginning, even mid-run
     fresh.classList.add("play");
     svgEl.parentNode.replaceChild(fresh, svgEl); svgEl = fresh;
+    var len = LEN;
+    try { len = Math.max.apply(null, fresh.getAnimations({ subtree: true }).map(function (a) {
+      return a.effect.getComputedTiming().endTime; }).filter(isFinite).concat([0])) || LEN; } catch (e) {}
+    again(len + HOLD);
   }
   function skip() {   // jump to the final frame
     if (!svgEl) return;
     var fresh = svgEl.cloneNode(true);
     fresh.classList.remove("play"); fresh.classList.add("done");
     svgEl.parentNode.replaceChild(fresh, svgEl); svgEl = fresh;
+    again(HOLD);
   }
   fetch("static/img/motivation.svg").then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (t) {
     var box = document.createElement("div"); box.innerHTML = t;
