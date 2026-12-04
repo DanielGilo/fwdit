@@ -1,0 +1,42 @@
+{
+  "backbone": "REPA-SiT-XL/2",
+  "image_size": 256,
+  "learn_sigma": false,
+  "init": {
+    "file": "REPA-SiT-XL-2-256.pt",
+    "url": "https://www.dl.dropboxusercontent.com/scl/fi/cxedbs4da5ugjq5wg3zrg/last.pt?rlkey=8otgrdkno0nd89po3dpwngwcc&st=apcc645o&dl=0"
+  },
+  "K": 6,
+  "rank": 32,
+  "loss": "repa",
+  "proj_coeff": 0.5,
+  "encoder_depth": 8,
+  "vae": "mse",
+  "hflip": false,
+  "global_batch_size": 256,
+  "steps": 12000,
+  "lr": 0.0001,
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "weight_decay": 0.0,
+  "grad_clip": 1.0,
+  "seed": 0,
+  "tf32": true,
+  "sampling": {
+    "default": "fwdit",
+    "presets": {
+      "fwdit": {
+        "steps": 205,
+        "s": 1.0
+      },
+      "fwdit+F-CFG": {
+        "steps": 146,
+        "s": 1.0,
+        "fcfg": 1.6,
+        "fcfg_t_min": 0.5
+      }
+    }
+  }
+}

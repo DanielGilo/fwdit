@@ -1,0 +1,38 @@
+{
+  "backbone": "SiT-XL/2",
+  "image_size": 512,
+  "learn_sigma": false,
+  "init": {
+    "file": "SiT-XL-2-512.pt",
+    "url": "https://huggingface.co/nyu-visionx/SiT-collections/resolve/main/SiT-XL-2-512.pt"
+  },
+  "K": 6,
+  "rank": 32,
+  "loss": "transport",
+  "vae": "ema",
+  "hflip": true,
+  "global_batch_size": 256,
+  "steps": 10000,
+  "lr": 0.0001,
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "weight_decay": 0.0,
+  "grad_clip": null,
+  "seed": 0,
+  "tf32": true,
+  "sampling": {
+    "default": "fwdit+AS",
+    "presets": {
+      "fwdit": {
+        "steps": 205,
+        "s": 1.0
+      },
+      "fwdit+AS": {
+        "steps": 205,
+        "s": 0.95
+      }
+    }
+  }
+}

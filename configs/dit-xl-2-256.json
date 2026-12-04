@@ -1,0 +1,44 @@
+{
+  "backbone": "DiT-XL/2",
+  "image_size": 256,
+  "learn_sigma": true,
+  "init": {
+    "file": "DiT-XL-2-256x256.pt",
+    "url": "https://dl.fbaipublicfiles.com/DiT/models/DiT-XL-2-256x256.pt"
+  },
+  "K": 6,
+  "rank": 32,
+  "loss": "diffusion",
+  "vae": "ema",
+  "hflip": true,
+  "global_batch_size": 256,
+  "steps": 8000,
+  "lr": 0.0001,
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "weight_decay": 0.0,
+  "grad_clip": null,
+  "seed": 0,
+  "tf32": true,
+  "sampling": {
+    "default": "fwdit+AS",
+    "presets": {
+      "fwdit": {
+        "steps": 205,
+        "s": 1.0
+      },
+      "fwdit+AS": {
+        "steps": 205,
+        "s": 0.75
+      },
+      "fwdit+AS+F-CFG": {
+        "steps": 168,
+        "s": 0.65,
+        "fcfg": 2.6,
+        "fcfg_t_min": 0.5
+      }
+    }
+  }
+}

@@ -10,7 +10,7 @@
 Diffusion transformers discard their rich internal features after each sampling step. fwDiT forwards them to the next
 step instead. After about two epochs of fine-tuning, the models beat the original guided models without any guidance.
 
-This repository has the models, sampling and evaluation code. Training code will follow.
+This repository has the models and the code to sample, evaluate and train them.
 
 ## Models
 
@@ -60,10 +60,19 @@ python evaluate_dinov2.py --samples samples.npz --ref VIRTUAL_imagenet256_labele
 Inception metrics (FID, precision, recall) come from the ADM evaluator; [evaluate.md](evaluate.md) has both steps and the
 reference batches.
 
+## Train
+
+```bash
+torchrun --nproc_per_node=4 train.py --model sit-xl-2-256 --data-path /path/to/imagenet/train --out runs/sit-xl-2-256
+```
+
+This fine-tunes the original pre-trained model with the paper's recipe (`configs/`), in about 3 hours on 4 RTX PRO 6000
+GPUs for SiT-XL/2. [train.md](train.md) has the data preparation, the commands for all four models, and resuming.
+
 ## License
 
-Code: MIT, except the backbone definitions in `fwdit/backbones/`, which keep their original licenses. Models: MIT,
-except the DiT model, which is CC BY-NC 4.0 like the original DiT.
+Code: MIT, except the upstream code in `fwdit/backbones/` (backbone definitions and training losses), which keeps its
+original licenses. Models: MIT, except the DiT model, which is CC BY-NC 4.0 like the original DiT.
 
 ## Citation
 
