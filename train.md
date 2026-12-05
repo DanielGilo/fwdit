@@ -43,9 +43,9 @@ torchrun --nproc_per_node=8 train.py --model sit-xl-2-512 --data-path /path/to/i
 Use `--latents latents/256-ema-flip` instead of `--data-path` for pre-encoded data. The original checkpoint is
 downloaded to `--pretrained-dir` (default `pretrained/`) on first use. The global batch is always 256;
 `--micro-batch-size` (per GPU and forward pass) accumulates gradients to fit memory: 32 per GPU at 256 px needs about
-TODO GB. `--steps`, `--lr` and `--global-batch-size` override the config.
+26 GB. `--steps`, `--lr` and `--global-batch-size` override the config.
 
-Expected compute: SiT-XL/2 at 256 px (10k steps) takes about 3 hours on 4 RTX PRO 6000 GPUs and TODO hours on 4 L40S;
+Expected compute: SiT-XL/2 at 256 px (10k steps) takes about 3 hours on 4 RTX PRO 6000 GPUs and about 6 hours on 4 L40;
 DiT-XL/2 and REPA take about as long per step; SiT-XL/2 at 512 px takes about 14 hours on 8 L40S. The gains appear
 early: a few hundred steps already improve FID substantially (paper, quick adaptation).
 
