@@ -61,7 +61,7 @@ if __name__ == "__main__":
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--preset", default=None)
     p.add_argument("--steps", type=int)
-    p.add_argument("--s", type=float)
+    p.add_argument("--adapter-scale", type=float, dest="s", help="adapter scale s")
     p.add_argument("--fcfg", type=float)
     p.add_argument("--fcfg-t-min", type=float)
     p.add_argument("--cfg", type=float)

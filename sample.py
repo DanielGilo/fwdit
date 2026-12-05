@@ -2,7 +2,7 @@
 
   python sample.py --model danielgilo/fwdit-sit-xl-2-256                        # the model's default preset
   python sample.py --model danielgilo/fwdit-sit-xl-2-256 --preset fwdit+F-CFG   # another preset from config.json
-  python sample.py --model ./fwdit-dit-xl-2-256 --s 0.75 --fcfg 2.6 --fcfg-t-min 0.5 --steps 168
+  python sample.py --model ./fwdit-dit-xl-2-256 --adapter-scale 0.75 --fcfg 2.6 --fcfg-t-min 0.5 --steps 168
 --model: a Hugging Face repo id or a local directory. Presets and knobs: s (adapter scale), fcfg (F-CFG weight w),
 fcfg_t_min (F-CFG interval, t >= t_min with 0 = noise, 1 = data), cfg (CFG weight), steps.
 """
@@ -33,7 +33,7 @@ if __name__ == "__main__":
     p.add_argument("--model", default="danielgilo/fwdit-sit-xl-2-256")
     p.add_argument("--preset", default=None, help="a preset from config.json (default: the model's default)")
     p.add_argument("--steps", type=int)
-    p.add_argument("--s", type=float, help="adapter scale")
+    p.add_argument("--adapter-scale", type=float, dest="s", help="adapter scale s")
     p.add_argument("--fcfg", type=float, help="F-CFG weight w (1 = off)")
     p.add_argument("--fcfg-t-min", type=float, help="F-CFG only for t >= this (0 = noise, 1 = data)")
     p.add_argument("--cfg", type=float, help="CFG weight (1 = off)")

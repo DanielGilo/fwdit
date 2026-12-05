@@ -19,7 +19,16 @@ weights and random draws, it gives the same loss and bit-identical gradients for
 
 ## 1. Data
 
-ImageNet's training set as an image folder (`train/<class>/<image>.JPEG`, as for DiT and SiT). The images are
+ImageNet-1k's training set (ILSVRC 2012, 1.28M images) as an image folder, `train/<class>/<image>.JPEG`, as for DiT and
+SiT. To get it, accept the terms and download `ILSVRC2012_img_train.tar` (138 GB) from
+[image-net.org](https://image-net.org/download-images.php), then unpack the per-class archives:
+
+```bash
+mkdir -p imagenet/train && tar -xf ILSVRC2012_img_train.tar -C imagenet/train
+cd imagenet/train && for f in *.tar; do mkdir "${f%.tar}" && tar -xf "$f" -C "${f%.tar}" && rm "$f"; done
+```
+
+The class folders (`n01440764`, ...) in sorted order are the class labels 0-999, as in DiT and SiT. The images are
 center-cropped as in ADM and encoded with the Stable Diffusion VAE on the fly. Optionally, encode them once and train
 from the stored VAE posteriors instead (every step still draws a fresh sample from them):
 

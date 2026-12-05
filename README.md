@@ -47,7 +47,7 @@ images = decode(load_vae("cuda"), sample(model, torch.tensor([207, 360, 387, 974
 Image.fromarray(images[0]).save("sample.png")
 ```
 
-Run from the repository root. The model is downloaded on first use. Options: `--steps`, `--s` (adapter scale), `--fcfg` (feature-space CFG),
+Run from the repository root. The model is downloaded on first use. Options: `--steps`, `--adapter-scale`, `--fcfg` (feature-space CFG),
 `--cfg` (CFG), `--classes`; see `python sample.py --help`.
 
 ## Evaluate
