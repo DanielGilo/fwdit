@@ -12,6 +12,11 @@ step instead. After about two epochs of fine-tuning, the models beat the origina
 
 This repository has the models and the code to sample, evaluate and train them.
 
+## News
+
+- **2026-12-05:** Training code released: fine-tune your own fwDiT with the paper's recipes, see [train.md](train.md).
+- **2026-12-02:** Paper on [arXiv](https://arxiv.org/abs/2612.02632); models, sampling and evaluation code released.
+
 ## Models
 
 Class-conditional ImageNet, FID-50k (lower is better), 250 network evaluations.
