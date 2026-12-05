@@ -6,7 +6,7 @@ config.json (override with --preset or the knobs, as in sample.py), seed 1. GPU 
 generator seeded with seed * 1000 + r and also seeds the global RNG with it (the solvers' per-step noise). TF32
 matmuls on, as in the paper's runs (--no-tf32 for full fp32).
 """
-import argparse, math, os
+import argparse, datetime, math, os
 import numpy as np
 import torch
 import torch.distributed as dist
@@ -15,7 +15,7 @@ from fwdit import FwDiT, sample, settings, load_vae, decode
 
 
 def main(a):
-    dist.init_process_group("nccl")
+    dist.init_process_group("nccl", timeout=datetime.timedelta(hours=3))   # writing 50k 512-px samples to network storage can take long
     rank, world = dist.get_rank(), dist.get_world_size()
     device = torch.device("cuda", int(os.environ.get("LOCAL_RANK", 0)))
     torch.cuda.set_device(device)
